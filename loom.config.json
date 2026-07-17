@@ -1,0 +1,16 @@
+{
+  "$comment": "Declarative source + project config. `npm run sync` reads this. See docs/connector-authoring.md for each connector's config shape.",
+  "sources": [
+    {
+      "id": "example-docs",
+      "connector": "filesystem",
+      "config": { "path": "./examples/docs" }
+    }
+  ],
+  "projects": {
+    "handbook": {
+      "description": "Example project scoping only the sample docs",
+      "sources": ["example-docs"]
+    }
+  }
+}

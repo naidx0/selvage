@@ -1,0 +1,39 @@
+{
+  "name": "loom",
+  "version": "0.1.0",
+  "description": "Pluggable knowledge-base framework: connect scattered sources (Slack, databases, repos) into one hybrid-searchable layer, queryable by humans, MCP clients, and agents.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "bin": {
+    "loom": "dist/cli.js"
+  },
+  "scripts": {
+    "setup": "docker compose up -d --wait && tsx cli.ts migrate",
+    "cli": "tsx cli.ts",
+    "sync": "tsx cli.ts sync",
+    "search": "tsx cli.ts search",
+    "mcp": "tsx mcp-server/index.ts",
+    "web": "tsx web/server.ts",
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.57.0",
+    "@huggingface/transformers": "^3.5.0",
+    "@modelcontextprotocol/sdk": "^1.15.0",
+    "@slack/web-api": "^7.9.0",
+    "pg": "^8.16.0",
+    "zod": "^3.25.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/pg": "^8.15.0",
+    "tsx": "^4.20.0",
+    "typescript": "^5.8.0",
+    "vitest": "^3.2.0"
+  }
+}
