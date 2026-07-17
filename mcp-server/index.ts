@@ -7,7 +7,7 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
-import { query } from '../core/db.js';
+import { listProjects, listSources } from '../core/listing.js';
 import { hybridSearch } from '../core/retrieval/search.js';
 import { whoKnows } from '../core/retrieval/whoKnows.js';
 
@@ -103,12 +103,15 @@ server.registerTool(
   },
   async () => {
     try {
-      const res = await query<{ id: string; connector: string; documents: number; last_indexed: string | null }>(
-        `SELECT s.id, s.connector, count(d.id)::int AS documents, max(d.indexed_at)::text AS last_indexed
-         FROM sources s LEFT JOIN documents d ON d.source_id = s.id
-         GROUP BY s.id, s.connector ORDER BY s.id`,
+      const sources = await listSources();
+      return ok(
+        sources.map((s) => ({
+          id: s.id,
+          connector: s.connector,
+          documents: s.documents,
+          last_indexed: s.lastIndexed,
+        })),
       );
-      return ok(res.rows);
     } catch (err) {
       return fail(err);
     }
@@ -127,13 +130,7 @@ server.registerTool(
   },
   async () => {
     try {
-      const res = await query<{ name: string; description: string | null; sources: string[] }>(
-        `SELECT p.name, p.description,
-                coalesce(array_agg(ps.source_id) FILTER (WHERE ps.source_id IS NOT NULL), '{}') AS sources
-         FROM projects p LEFT JOIN project_sources ps ON ps.project = p.name
-         GROUP BY p.name, p.description ORDER BY p.name`,
-      );
-      return ok(res.rows);
+      return ok(await listProjects());
     } catch (err) {
       return fail(err);
     }

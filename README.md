@@ -34,6 +34,7 @@ npm run setup          # starts Postgres+pgvector in Docker, migrates schema
 npm run sync           # indexes examples/docs via the filesystem connector
 npx tsx cli.ts search "ERR_GRIPPER_TIMEOUT_0x2F"        # exact-token query
 npx tsx cli.ts search "how do new engineers get set up" # semantic query
+npx tsx cli.ts who-knows "gripper stalls"               # who has written about a topic
 ```
 
 Point it at your own docs: edit `loom.config.json`, change the filesystem
@@ -102,9 +103,13 @@ flowchart LR
   RERANK --> MCP & WEB & CLI
 ```
 
-Every connector normalizes into one shared shape — `{document, embedding,
-metadata: {source, timestamp, author, access_scope}, source_id}` — and
-everything downstream (storage, retrieval, MCP, UI) works only with that shape.
+Every connector normalizes into one shared shape — a `NormalizedRecord` of
+`{externalId, document, metadata: {title?, uri?, author?, access_scope?}, authoredAt?}`.
+Core is what adds the rest at sync time: the embedding, a content hash,
+`metadata.source` (the connector name), and the `source_id` column. Authored
+time rides on `authoredAt` (stored in the `authored_at` column), not in
+metadata. Everything downstream (storage, retrieval, MCP, UI) works only with
+that shape.
 
 **Why hybrid?** Pure vector search loses on exact tokens (error codes, flag
 names), and short-but-rare messages lose to generic filler under cosine

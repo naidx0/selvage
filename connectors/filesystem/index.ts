@@ -29,6 +29,54 @@ async function* walk(dir: string, excluded: Set<string>): AsyncGenerator<string>
   }
 }
 
+const MARKDOWN = /\.(md|mdx|markdown)$/i;
+
+function cleanAuthor(raw: string): string {
+  return raw
+    .trim()
+    .replace(/[·|*\s]+$/u, '') // trailing separators / bold markers left by mid-line labels
+    .replace(/^["']+|["']+$/g, '') // surrounding quotes (frontmatter values)
+    .trim();
+}
+
+/**
+ * Best-effort author extraction for markdown. Scans the first 40 lines for,
+ * in order: a YAML frontmatter `author:` field inside a leading `---` block,
+ * then an inline `**Author:**` label (which may sit mid-line after a `·`/`|`
+ * separator). Returns undefined when neither is present — callers then leave
+ * `metadata.author` absent rather than guessing. Pure and fixture-tested per
+ * the connector-authoring convention.
+ */
+export function extractAuthor(content: string): string | undefined {
+  const head = content.split(/\r?\n/, 40);
+
+  if (head[0]?.trim() === '---') {
+    for (let i = 1; i < head.length; i++) {
+      if (head[i].trim() === '---') break;
+      const m = /^\s*author\s*:\s*(.+)$/i.exec(head[i]);
+      if (m) {
+        const name = cleanAuthor(m[1]);
+        if (name) return name;
+      }
+    }
+  }
+
+  for (const line of head) {
+    // Only treat `**Author:**` as a label when it's in a metadata-line context —
+    // at line start, or after a `· `/`| ` separator — so prose like
+    // "we renamed the **Author:** column" isn't mistaken for a byline. Capture up
+    // to the next field separator (and cap at 60 chars) so a mid-line label
+    // doesn't swallow the rest of the row (`**Author:** Priya · **Severity:** ...`).
+    const m = /(?:^\s*|[·|]\s)\*\*\s*author\s*:?\s*\*\*\s*:?\s*([^·|*\n]{1,60})/i.exec(line);
+    if (m) {
+      const name = cleanAuthor(m[1]);
+      if (name) return name;
+    }
+  }
+
+  return undefined;
+}
+
 const filesystem: Connector<Config> = {
   name: 'filesystem',
   syncMode: 'full',
@@ -56,6 +104,8 @@ const filesystem: Connector<Config> = {
       const content = await readFile(file, 'utf8');
       const relPath = relative(root, file);
       const chunks = chunkFile(relPath, content);
+      // One author per file, stamped onto every chunk so who-knows can attribute them.
+      const author = MARKDOWN.test(relPath) ? extractAuthor(content) : undefined;
       files++;
       for (let i = 0; i < chunks.length; i++) {
         yield {
@@ -66,6 +116,7 @@ const filesystem: Connector<Config> = {
             uri: file,
             path: relPath,
             chunk: i,
+            ...(author ? { author } : {}),
             ...(config.access_scope ? { access_scope: config.access_scope } : {}),
           },
           // mtime, not git history — cheap and good enough for recency decay.

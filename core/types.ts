@@ -8,7 +8,8 @@ export interface DocMetadata {
   /** Pointer back to the origin: file path, Slack permalink, row URL... Used for citations. */
   uri?: string;
   author?: string;
-  /** Opaque access label. Loom stores and filters on it; enforcement is the caller's job. */
+  /** Opaque access label. Stored and surfaced in results, but not enforced and
+   *  not exposed as a search filter — enforcement is the caller's job. */
   access_scope?: string;
   [key: string]: unknown;
 }

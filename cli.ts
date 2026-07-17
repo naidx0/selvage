@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 import { parseArgs } from 'node:util';
 import { loadConfig } from './core/config.js';
-import { closePool, migrate, query } from './core/db.js';
+import { closePool, migrate } from './core/db.js';
 import { getEmbeddings } from './core/embeddings/index.js';
+import { listProjects, listSources } from './core/listing.js';
 import { hybridSearch } from './core/retrieval/search.js';
 import { whoKnows } from './core/retrieval/whoKnows.js';
 import { applyConfig, syncSource } from './core/sync.js';
@@ -62,8 +63,9 @@ async function main(): Promise<void> {
       for (const def of targets) {
         console.log(`Syncing ${def.id} (${def.connector})...`);
         const stats = await syncSource(def);
+        const metaRefreshed = stats.metaUpdated > 0 ? `, ${stats.metaUpdated} metadata-refreshed` : '';
         console.log(
-          `  ${stats.seen} records seen, ${stats.embedded} embedded/updated, ${stats.pruned} pruned`,
+          `  ${stats.seen} records seen, ${stats.embedded} embedded/updated, ${stats.pruned} pruned${metaRefreshed}`,
         );
       }
       break;
@@ -122,33 +124,25 @@ async function main(): Promise<void> {
     }
 
     case 'sources': {
-      const res = await query<{ id: string; connector: string; docs: string; last: string | null }>(
-        `SELECT s.id, s.connector, count(d.id)::text AS docs, max(d.indexed_at)::text AS last
-         FROM sources s LEFT JOIN documents d ON d.source_id = s.id
-         GROUP BY s.id, s.connector ORDER BY s.id`,
-      );
-      if (res.rowCount === 0) {
+      const sources = await listSources();
+      if (sources.length === 0) {
         console.log('No sources registered. Run: loom migrate && loom sync');
         break;
       }
-      for (const r of res.rows) {
-        console.log(`${r.id}  (${r.connector})  ${r.docs} documents${r.last ? `, last indexed ${r.last}` : ''}`);
+      for (const s of sources) {
+        console.log(`${s.id}  (${s.connector})  ${s.documents} documents${s.lastIndexed ? `, last indexed ${s.lastIndexed}` : ''}`);
       }
       break;
     }
 
     case 'projects': {
-      const res = await query<{ name: string; description: string | null; sources: string[] }>(
-        `SELECT p.name, p.description, coalesce(array_agg(ps.source_id) FILTER (WHERE ps.source_id IS NOT NULL), '{}') AS sources
-         FROM projects p LEFT JOIN project_sources ps ON ps.project = p.name
-         GROUP BY p.name, p.description ORDER BY p.name`,
-      );
-      if (res.rowCount === 0) {
+      const projects = await listProjects();
+      if (projects.length === 0) {
         console.log('No projects defined in loom.config.json.');
         break;
       }
-      for (const r of res.rows) {
-        console.log(`${r.name}  [${r.sources.join(', ')}]${r.description ? `  — ${r.description}` : ''}`);
+      for (const p of projects) {
+        console.log(`${p.name}  [${p.sources.join(', ')}]${p.description ? `  — ${p.description}` : ''}`);
       }
       break;
     }

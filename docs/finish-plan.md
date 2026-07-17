@@ -1,5 +1,15 @@
 # Finish plan — v0.1.0 verified end-to-end
 
+**Status: COMPLETE (2026-07-17).** All phases executed. Standing gate: typecheck
+clean, 37/37 tests (9 of them DB-backed integration). Adversarial review loop
+converged to RELEASABLE with zero findings over three rounds. Live verification:
+README quickstart verbatim, `who-knows` with filesystem authors, the
+connector-authoring postgres-seed flow, MCP smoke, and the web UI (search +
+no-key Ask degradation) in a real browser. One extra fix landed beyond the list
+below: `core/sync.ts` previously skipped the upsert entirely for hash-matched
+records, so metadata changes could never reach an already-synced DB — it now
+does a metadata-only UPDATE (no re-embedding), surfaced as `metaUpdated`.
+
 **Goal:** every promise in README.md works when executed verbatim against the live
 Docker Postgres, DB-backed behavior is locked by automated integration tests, and
 docs match code exactly.

@@ -6,7 +6,7 @@ import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { query } from '../core/db.js';
+import { listProjects, listSources } from '../core/listing.js';
 import { hybridSearch } from '../core/retrieval/search.js';
 import { ask } from './agent.js';
 
@@ -36,20 +36,11 @@ const server = createServer(async (req, res) => {
     }
 
     if (req.method === 'GET' && req.url === '/api/meta') {
-      const projects = await query(
-        `SELECT p.name, p.description,
-                coalesce(array_agg(ps.source_id) FILTER (WHERE ps.source_id IS NOT NULL), '{}') AS sources
-         FROM projects p LEFT JOIN project_sources ps ON ps.project = p.name
-         GROUP BY p.name, p.description ORDER BY p.name`,
-      );
-      const sources = await query(
-        `SELECT s.id, s.connector, count(d.id)::int AS documents
-         FROM sources s LEFT JOIN documents d ON d.source_id = s.id
-         GROUP BY s.id, s.connector ORDER BY s.id`,
-      );
+      const projects = await listProjects();
+      const sources = await listSources();
       sendJson(200, {
-        projects: projects.rows,
-        sources: sources.rows,
+        projects,
+        sources: sources.map((s) => ({ id: s.id, connector: s.connector, documents: s.documents })),
         askEnabled: Boolean(process.env.ANTHROPIC_API_KEY),
       });
       return;

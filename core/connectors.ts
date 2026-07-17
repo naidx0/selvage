@@ -12,11 +12,20 @@ export async function loadConnector(name: string): Promise<Connector> {
   let mod: { default?: Connector };
   try {
     mod = await import(`../connectors/${name}/index.js`);
-  } catch (err) {
-    throw new Error(
-      `[loom] Connector "${name}" not found at connectors/${name}/index.ts. ` +
-        `See docs/connector-authoring.md. (${err instanceof Error ? err.message : err})`,
-    );
+  } catch (jsErr) {
+    // Under tsx/node the `.js` specifier resolves the sibling `.ts` source, but
+    // vite-node's dynamic-import-vars transform globs the literal `.js` extension,
+    // finds only `.ts` files, and throws. Retry the `.ts` specifier for that
+    // runtime; only when BOTH fail is the connector genuinely missing — surface
+    // the original error loudly rather than swallowing it.
+    try {
+      mod = await import(`../connectors/${name}/index.ts`);
+    } catch {
+      throw new Error(
+        `[loom] Connector "${name}" not found at connectors/${name}/index.ts. ` +
+          `See docs/connector-authoring.md. (${jsErr instanceof Error ? jsErr.message : jsErr})`,
+      );
+    }
   }
   const connector = mod.default;
   if (!connector || connector.name !== name) {

@@ -150,33 +150,55 @@ async function vectorList(q: string, scope: string[] | null): Promise<number[]> 
   return res.rows.map((r) => r.id);
 }
 
+/** Rare-term candidate tokens: lowercased, deduped in query order, capped at 12. */
+export function rareTermTokens(q: string): string[] {
+  return [...new Set(q.toLowerCase().match(/[a-z0-9_][a-z0-9_./-]{2,}/g) ?? [])].slice(0, 12);
+}
+
+/**
+ * Pure selection step: a token is rare when it matches at least one document
+ * but no more than max(5, 2% of corpus). Preserves token order.
+ */
+export function selectRareTerms(
+  words: string[],
+  dfByWord: Map<string, number>,
+  corpusSize: number,
+): string[] {
+  const rareCutoff = Math.max(5, Math.ceil(corpusSize * 0.02));
+  return words.filter((w) => {
+    const df = dfByWord.get(w) ?? 0;
+    return df > 0 && df <= rareCutoff;
+  });
+}
+
 /**
  * IDF-style rare-term list: query tokens that appear in almost no documents
  * (error codes, flag names, ticket ids) get their own ranked list so one rare
  * exact match can't drown under generic-but-frequent matches in the other two.
  */
 async function rareTermList(q: string, scope: string[] | null): Promise<number[]> {
-  const words = [...new Set(q.toLowerCase().match(/[a-z0-9_][a-z0-9_./-]{2,}/g) ?? [])].slice(0, 12);
+  const words = rareTermTokens(q);
   if (words.length === 0) return [];
 
-  const total = await query<{ n: number }>(
-    `SELECT count(*)::int AS n FROM documents WHERE ($1::text[] IS NULL OR source_id = ANY($1))`,
-    [scope],
+  // Corpus size + per-token document frequency in one round-trip
+  // (was one count(*) query per token, up to 13 sequential queries).
+  const stats = await query<{ word: string; df: number; n: number }>(
+    `WITH corpus AS (
+       SELECT count(*)::int AS n FROM documents
+       WHERE ($2::text[] IS NULL OR source_id = ANY($2))
+     )
+     SELECT w.word, count(d.id)::int AS df, (SELECT n FROM corpus) AS n
+     FROM unnest($1::text[]) AS w(word)
+     LEFT JOIN documents d
+       ON d.tsv @@ plainto_tsquery('english', w.word)
+      AND ($2::text[] IS NULL OR d.source_id = ANY($2))
+     GROUP BY w.word`,
+    [words, scope],
   );
-  const n = total.rows[0].n;
+  const n = stats.rows[0].n;
   if (n === 0) return [];
-  const rareCutoff = Math.max(5, Math.ceil(n * 0.02));
 
-  const rare: string[] = [];
-  for (const word of words) {
-    const df = await query<{ df: number }>(
-      `SELECT count(*)::int AS df FROM documents
-       WHERE tsv @@ plainto_tsquery('english', $1)
-         AND ($2::text[] IS NULL OR source_id = ANY($2))`,
-      [word, scope],
-    );
-    if (df.rows[0].df > 0 && df.rows[0].df <= rareCutoff) rare.push(word);
-  }
+  const rare = selectRareTerms(words, new Map(stats.rows.map((r) => [r.word, r.df])), n);
   if (rare.length === 0) return [];
 
   const res = await query<{ id: number }>(

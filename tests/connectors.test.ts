@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { isIndexableMessage, messageToRecord } from '../connectors/slack/index.js';
 import { rowToRecords } from '../connectors/postgres/index.js';
+import { extractAuthor } from '../connectors/filesystem/index.js';
 
 describe('slack normalization', () => {
   const opts = {
@@ -67,5 +68,38 @@ describe('postgres normalization', () => {
     expect(recs.length).toBeGreaterThan(1);
     expect(recs[0].externalId).toBe('8#0');
     expect(recs[1].externalId).toBe('8#1');
+  });
+});
+
+describe('filesystem extractAuthor', () => {
+  it('reads author from YAML frontmatter', () => {
+    const md = ['---', 'title: Deploy runbook', 'author: Jane Doe', '---', '', '# Deploy', 'body'].join('\n');
+    expect(extractAuthor(md)).toBe('Jane Doe');
+  });
+
+  it('reads a mid-line inline **Author:** label past a · separator', () => {
+    const md = [
+      '# Postmortem',
+      '',
+      '**Severity:** SEV-1 · **Duration:** 07:41–09:12 UTC · **Author:** Priya Raman',
+      '',
+      '## Summary',
+    ].join('\n');
+    expect(extractAuthor(md)).toBe('Priya Raman');
+  });
+
+  it('returns undefined when no author is present', () => {
+    const md = '# Notes\n\nJust prose with no author label anywhere.';
+    expect(extractAuthor(md)).toBeUndefined();
+  });
+
+  it('ignores an author appearing after the first 40 lines', () => {
+    const filler = Array.from({ length: 45 }, (_, i) => `line ${i}`).join('\n');
+    expect(extractAuthor(`${filler}\n**Author:** Too Late`)).toBeUndefined();
+  });
+
+  it('does not treat a mid-sentence **Author:** in prose as a byline', () => {
+    const md = '# Changelog\n\nwe renamed the **Author:** column last sprint\n';
+    expect(extractAuthor(md)).toBeUndefined();
   });
 });

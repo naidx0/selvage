@@ -34,9 +34,11 @@ Every connector normalizes to `NormalizedRecord` (see `core/types.ts`):
 source-specific), and `authoredAt`. Core adds the embedding, a content hash
 (so re-syncs skip unchanged records), and `metadata.source`.
 
-`access_scope` is stored and filterable but **not enforced** — Loom is a
-retrieval layer, not an authorization system. Enforce at the client if you
-need to.
+`access_scope` is stored and surfaced on every result, but **not enforced and
+not exposed as a search filter** — Loom is a retrieval layer, not an
+authorization system. There is no `access_scope` filter parameter anywhere in
+the query path; callers that need enforcement read the label off each result
+and drop what the user may not see.
 
 ### Sync semantics
 
