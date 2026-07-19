@@ -2,7 +2,7 @@
   "version": "0.0.1",
   "configurations": [
     {
-      "name": "loom-web",
+      "name": "selvage-web",
       "runtimeExecutable": "npm",
       "runtimeArgs": ["run", "web"],
       "port": 3000

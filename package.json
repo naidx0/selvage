@@ -1,14 +1,14 @@
 {
-  "name": "loom",
+  "name": "selvage",
   "version": "0.1.0",
-  "description": "Pluggable knowledge-base framework: connect scattered sources (Slack, databases, repos) into one hybrid-searchable layer, queryable by humans, MCP clients, and agents.",
+  "description": "One hybrid-searchable layer that keeps your scattered knowledge from unraveling — Slack, wikis, code, databases — queryable by humans, MCP clients, and agents.",
   "license": "MIT",
   "type": "module",
   "engines": {
     "node": ">=20"
   },
   "bin": {
-    "loom": "dist/cli.js"
+    "selvage": "dist/cli.js"
   },
   "scripts": {
     "setup": "docker compose up -d --wait && tsx cli.ts migrate",

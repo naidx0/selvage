@@ -8,17 +8,17 @@ import { hybridSearch } from './core/retrieval/search.js';
 import { whoKnows } from './core/retrieval/whoKnows.js';
 import { applyConfig, syncSource } from './core/sync.js';
 
-const USAGE = `loom — pluggable knowledge base
+const USAGE = `selvage — pluggable knowledge base
 
 Usage:
-  loom migrate                 create/upgrade the schema, register config
-  loom sync [sourceId ...]     sync all (or the named) sources from loom.config.json
-  loom search <query>          hybrid search
+  selvage migrate                 create/upgrade the schema, register config
+  selvage sync [sourceId ...]     sync all (or the named) sources from selvage.config.json
+  selvage search <query>          hybrid search
       --project <name>  --sources <a,b>  --limit <n>  --json  --no-rerank
-  loom who-knows <query>       rank people by authored matches
+  selvage who-knows <query>       rank people by authored matches
       --project <name>  --sources <a,b>  --json
-  loom sources                 list sources with document counts
-  loom projects                list projects and their sources
+  selvage sources                 list sources with document counts
+  selvage projects                list projects and their sources
 `;
 
 async function main(): Promise<void> {
@@ -59,7 +59,7 @@ async function main(): Promise<void> {
           }
         }
       }
-      if (targets.length === 0) throw new Error('No sources configured in loom.config.json');
+      if (targets.length === 0) throw new Error('No sources configured in selvage.config.json');
       for (const def of targets) {
         console.log(`Syncing ${def.id} (${def.connector})...`);
         const stats = await syncSource(def);
@@ -126,7 +126,7 @@ async function main(): Promise<void> {
     case 'sources': {
       const sources = await listSources();
       if (sources.length === 0) {
-        console.log('No sources registered. Run: loom migrate && loom sync');
+        console.log('No sources registered. Run: selvage migrate && selvage sync');
         break;
       }
       for (const s of sources) {
@@ -138,7 +138,7 @@ async function main(): Promise<void> {
     case 'projects': {
       const projects = await listProjects();
       if (projects.length === 0) {
-        console.log('No projects defined in loom.config.json.');
+        console.log('No projects defined in selvage.config.json.');
         break;
       }
       for (const p of projects) {

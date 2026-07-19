@@ -1,3 +1,5 @@
+*Historical note: written when the project was named Loom; renamed to Selvage before publication.*
+
 # Finish plan — v0.1.0 verified end-to-end
 
 **Status: COMPLETE (2026-07-17).** All phases executed. Standing gate: typecheck

@@ -2,11 +2,11 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import pg from 'pg';
 
 /**
- * DB-backed integration suite. Runs against a dedicated `loom_test` database in
- * the same Postgres container as the demo `loom` DB — the `loom` database is
+ * DB-backed integration suite. Runs against a dedicated `selvage_test` database in
+ * the same Postgres container as the demo `selvage` DB — the `selvage` database is
  * never written to (the maintenance connection below only issues CREATE DATABASE).
  *
- * Determinism strategy: create loom_test once (42P04 = already exists is fine),
+ * Determinism strategy: create selvage_test once (42P04 = already exists is fine),
  * run the idempotent migrate(), then TRUNCATE the app tables. TRUNCATE beats
  * drop+recreate here because DROP DATABASE ... WITH (FORCE) is version-dependent
  * and racy against lingering connections, while schema.sql is all IF NOT EXISTS
@@ -15,15 +15,15 @@ import pg from 'pg';
  * run should fail loudly in migrate() rather than be silently erased.
  */
 
-// Derive the loom_test connection from DATABASE_URL when the harness supplies one
-// (swap the db name to loom_test), else default to the local demo container. The
+// Derive the selvage_test connection from DATABASE_URL when the harness supplies one
+// (swap the db name to selvage_test), else default to the local demo container. The
 // maintenance connection issues only CREATE DATABASE and never writes app tables,
 // so the base database is never mutated.
-const BASE_URL = process.env.DATABASE_URL ?? 'postgres://loom:loom@localhost:5433/loom';
+const BASE_URL = process.env.DATABASE_URL ?? 'postgres://selvage:selvage@localhost:5433/selvage';
 const MAINTENANCE_URL = BASE_URL;
 const TEST_URL = (() => {
   const u = new URL(BASE_URL);
-  u.pathname = '/loom_test';
+  u.pathname = '/selvage_test';
   return u.toString();
 })();
 
@@ -40,12 +40,12 @@ let whoKnowsMod: typeof import('../core/retrieval/whoKnows.js');
 let sourceDef: import('../core/config.js').SourceDef;
 let firstSync: import('../core/sync.js').SyncStats;
 
-describe('integration: loom_test end-to-end', () => {
+describe('integration: selvage_test end-to-end', () => {
   beforeAll(async () => {
     const admin = new pg.Client({ connectionString: MAINTENANCE_URL });
     await admin.connect();
     try {
-      await admin.query('CREATE DATABASE loom_test');
+      await admin.query('CREATE DATABASE selvage_test');
     } catch (err) {
       // 42P04 duplicate_database: fine, reuse it. Anything else is a real failure.
       if ((err as { code?: string }).code !== '42P04') throw err;
@@ -70,7 +70,7 @@ describe('integration: loom_test end-to-end', () => {
     await syncMod.applyConfig();
     const config = loadConfig();
     const def = config.sources.find((s) => s.id === 'example-docs');
-    if (!def) throw new Error('loom.config.json has no "example-docs" source');
+    if (!def) throw new Error('selvage.config.json has no "example-docs" source');
     sourceDef = def;
 
     firstSync = await syncMod.syncSource(sourceDef);

@@ -1,9 +1,9 @@
 -- Sample table for trying the postgres connector ("bring your own database").
 -- Load it into any Postgres, e.g. the bundled one:
---   docker exec loom-db psql -U loom -c 'CREATE DATABASE sample'
---   docker exec -i loom-db psql -U loom -d sample < examples/postgres-seed.sql
--- then set LOOM_PG_SOURCE_URL=postgres://loom:loom@localhost:5433/sample and add
--- the source shown in docs/connector-authoring.md to loom.config.json.
+--   docker exec selvage-db psql -U selvage -c 'CREATE DATABASE sample'
+--   docker exec -i selvage-db psql -U selvage -d sample < examples/postgres-seed.sql
+-- then set SELVAGE_PG_SOURCE_URL=postgres://selvage:selvage@localhost:5433/sample and add
+-- the source shown in docs/connector-authoring.md to selvage.config.json.
 
 CREATE TABLE IF NOT EXISTS support_tickets (
   id         SERIAL PRIMARY KEY,

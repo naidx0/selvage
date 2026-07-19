@@ -33,7 +33,7 @@ export function stableStringify(value: unknown): string {
   return `{${keys.map((k) => `${JSON.stringify(k)}:${stableStringify(obj[k])}`).join(',')}}`;
 }
 
-/** Upserts sources/projects/mappings from loom.config.json into the DB. */
+/** Upserts sources/projects/mappings from selvage.config.json into the DB. */
 export async function applyConfig(): Promise<void> {
   const config = loadConfig();
   for (const s of config.sources) {
@@ -79,7 +79,7 @@ export async function syncSource(def: SourceDef): Promise<SyncStats> {
       );
     },
     log(msg: string): void {
-      console.error(`[loom:${def.id}] ${msg}`);
+      console.error(`[selvage:${def.id}] ${msg}`);
     },
   };
 

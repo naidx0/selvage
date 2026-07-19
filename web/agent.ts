@@ -12,7 +12,7 @@ import { listProjects, listSources } from '../core/listing.js';
 import { hybridSearch } from '../core/retrieval/search.js';
 import { whoKnows } from '../core/retrieval/whoKnows.js';
 
-const MODEL = process.env.LOOM_ANTHROPIC_MODEL ?? 'claude-sonnet-5';
+const MODEL = process.env.SELVAGE_ANTHROPIC_MODEL ?? 'claude-sonnet-5';
 const MAX_TURNS = 6;
 
 export interface Citation {
@@ -37,7 +37,7 @@ export interface AgentAnswer {
 
 const TOOLS: Anthropic.Tool[] = [
   {
-    name: 'loom_search',
+    name: 'selvage_search',
     description:
       'Hybrid search over the knowledge base. Handles exact tokens (error codes, flags) and ' +
       'paraphrased questions. Fan out: issue several searches in ONE turn for multi-part questions.',
@@ -52,7 +52,7 @@ const TOOLS: Anthropic.Tool[] = [
     },
   },
   {
-    name: 'loom_who_knows',
+    name: 'selvage_who_knows',
     description: 'Rank people by how much indexed content they authored about a topic.',
     input_schema: {
       type: 'object',
@@ -61,12 +61,12 @@ const TOOLS: Anthropic.Tool[] = [
     },
   },
   {
-    name: 'loom_list_sources',
+    name: 'selvage_list_sources',
     description: 'List connected sources with document counts.',
     input_schema: { type: 'object', properties: {} },
   },
   {
-    name: 'loom_list_projects',
+    name: 'selvage_list_projects',
     description: 'List named projects (search scopes) and the sources they bundle.',
     input_schema: { type: 'object', properties: {} },
   },
@@ -95,7 +95,7 @@ export async function ask(question: string, project?: string): Promise<AgentAnsw
   const runTool = async (name: string, input: Record<string, unknown>): Promise<string> => {
     try {
       switch (name) {
-        case 'loom_search': {
+        case 'selvage_search': {
           const results = await hybridSearch(String(input.query), {
             project: (input.project as string) ?? project,
             limit: Math.min(Number(input.limit ?? 6), 12),
@@ -120,21 +120,21 @@ export async function ask(question: string, project?: string): Promise<AgentAnsw
             }),
           );
         }
-        case 'loom_who_knows': {
+        case 'selvage_who_knows': {
           const holders = await whoKnows(String(input.query), {
             project: (input.project as string) ?? project,
           });
           steps.push({ tool: name, input, results: holders.length });
           return JSON.stringify(holders);
         }
-        case 'loom_list_sources': {
+        case 'selvage_list_sources': {
           const sources = await listSources();
           steps.push({ tool: name, input, results: sources.length });
           return JSON.stringify(
             sources.map((s) => ({ id: s.id, connector: s.connector, documents: s.documents })),
           );
         }
-        case 'loom_list_projects': {
+        case 'selvage_list_projects': {
           const projects = await listProjects();
           steps.push({ tool: name, input, results: projects.length });
           return JSON.stringify(projects);

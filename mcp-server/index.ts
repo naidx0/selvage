@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Loom MCP server (stdio). Exposes retrieval as narrow, composable,
+ * Selvage MCP server (stdio). Exposes retrieval as narrow, composable,
  * LLM-decision-free tools — the calling agent owns orchestration.
  * Protocol rides stdout; every log in core goes to stderr.
  */
@@ -11,17 +11,17 @@ import { listProjects, listSources } from '../core/listing.js';
 import { hybridSearch } from '../core/retrieval/search.js';
 import { whoKnows } from '../core/retrieval/whoKnows.js';
 
-const server = new McpServer({ name: 'loom', version: '0.1.0' });
+const server = new McpServer({ name: 'selvage', version: '0.1.0' });
 
 const scopeShape = {
   project: z
     .string()
     .optional()
-    .describe('Named project to scope the search to (see loom_list_projects).'),
+    .describe('Named project to scope the search to (see selvage_list_projects).'),
   sources: z
     .array(z.string())
     .optional()
-    .describe('Explicit source ids to search (see loom_list_sources). Unions with project.'),
+    .describe('Explicit source ids to search (see selvage_list_sources). Unions with project.'),
 };
 
 function ok(payload: unknown) {
@@ -36,7 +36,7 @@ function fail(err: unknown) {
 }
 
 server.registerTool(
-  'loom_search',
+  'selvage_search',
   {
     title: 'Search the knowledge base',
     description:
@@ -72,7 +72,7 @@ server.registerTool(
 );
 
 server.registerTool(
-  'loom_who_knows',
+  'selvage_who_knows',
   {
     title: 'Find who knows about a topic',
     description:
@@ -92,12 +92,12 @@ server.registerTool(
 );
 
 server.registerTool(
-  'loom_list_sources',
+  'selvage_list_sources',
   {
     title: 'List connected sources',
     description:
       'Lists every connected source with its connector type and document count. ' +
-      'Use the ids to scope loom_search via its `sources` parameter.',
+      'Use the ids to scope selvage_search via its `sources` parameter.',
     inputSchema: {},
     annotations: { readOnlyHint: true },
   },
@@ -119,12 +119,12 @@ server.registerTool(
 );
 
 server.registerTool(
-  'loom_list_projects',
+  'selvage_list_projects',
   {
     title: 'List projects (search scopes)',
     description:
       'Lists named projects — bundles of sources that define a query scope. ' +
-      'Pass a project name to loom_search to avoid irrelevant cross-domain results.',
+      'Pass a project name to selvage_search to avoid irrelevant cross-domain results.',
     inputSchema: {},
     annotations: { readOnlyHint: true },
   },
@@ -139,4 +139,4 @@ server.registerTool(
 
 const transport = new StdioServerTransport();
 await server.connect(transport);
-console.error('[loom] MCP server ready on stdio');
+console.error('[selvage] MCP server ready on stdio');

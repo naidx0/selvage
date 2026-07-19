@@ -17,19 +17,19 @@ type Extractor = (
 ) => Promise<{ tolist(): number[][] }>;
 
 export class LocalEmbeddings implements EmbeddingProvider {
-  readonly model = process.env.LOOM_EMBED_MODEL ?? DEFAULT_MODEL;
+  readonly model = process.env.SELVAGE_EMBED_MODEL ?? DEFAULT_MODEL;
   /** q8 is ~3-4x faster than fp32 on plain CPUs for a negligible quality cost. */
-  readonly dtype = process.env.LOOM_EMBED_DTYPE ?? 'q8';
+  readonly dtype = process.env.SELVAGE_EMBED_DTYPE ?? 'q8';
   // dtype is part of the identity: q8 and fp32 vectors are almost — not
   // exactly — the same, so an index must be built and queried with one dtype.
   readonly id = `local:${this.model}@${this.dtype}`;
-  readonly dimension = Number(process.env.LOOM_EMBED_DIM ?? 384);
+  readonly dimension = Number(process.env.SELVAGE_EMBED_DIM ?? 384);
   private extractor: Promise<Extractor> | null = null;
 
   private load(): Promise<Extractor> {
     if (!this.extractor) {
       this.extractor = import('@huggingface/transformers').then(async ({ pipeline }) => {
-        console.error(`[loom] loading embedding model ${this.model} (first run downloads it)`);
+        console.error(`[selvage] loading embedding model ${this.model} (first run downloads it)`);
         return (await pipeline('feature-extraction', this.model, {
           dtype: this.dtype as 'q8',
         })) as unknown as Extractor;
@@ -45,8 +45,8 @@ export class LocalEmbeddings implements EmbeddingProvider {
     const vectors = output.tolist();
     if (vectors[0].length !== this.dimension) {
       throw new Error(
-        `[loom] Model ${this.model} produced ${vectors[0].length}-dim vectors but ` +
-          `LOOM_EMBED_DIM is ${this.dimension}. Set LOOM_EMBED_DIM to match and re-run setup.`,
+        `[selvage] Model ${this.model} produced ${vectors[0].length}-dim vectors but ` +
+          `SELVAGE_EMBED_DIM is ${this.dimension}. Set SELVAGE_EMBED_DIM to match and re-run setup.`,
       );
     }
     return vectors;

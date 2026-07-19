@@ -13,38 +13,38 @@ const ProjectDef = z.object({
   sources: z.array(z.string()),
 });
 
-const LoomConfig = z.object({
+const SelvageConfig = z.object({
   sources: z.array(SourceDef).default([]),
   projects: z.record(ProjectDef).default({}),
 });
 
 export type SourceDef = z.infer<typeof SourceDef>;
-export type LoomConfig = z.infer<typeof LoomConfig>;
+export type SelvageConfig = z.infer<typeof SelvageConfig>;
 
 export function configPath(): string {
-  return resolve(process.env.LOOM_CONFIG ?? 'loom.config.json');
+  return resolve(process.env.SELVAGE_CONFIG ?? 'selvage.config.json');
 }
 
-export function loadConfig(): LoomConfig {
+export function loadConfig(): SelvageConfig {
   const path = configPath();
   let raw: string;
   try {
     raw = readFileSync(path, 'utf8');
   } catch {
     throw new Error(
-      `[loom] Config not found at ${path}. Create loom.config.json (see loom.config.json ` +
-        `in the repo root for the shape) or point LOOM_CONFIG at yours.`,
+      `[selvage] Config not found at ${path}. Create selvage.config.json (see selvage.config.json ` +
+        `in the repo root for the shape) or point SELVAGE_CONFIG at yours.`,
     );
   }
-  const parsed = LoomConfig.parse(JSON.parse(raw));
+  const parsed = SelvageConfig.parse(JSON.parse(raw));
   const ids = new Set(parsed.sources.map((s) => s.id));
   if (ids.size !== parsed.sources.length) {
-    throw new Error(`[loom] Duplicate source ids in ${path}`);
+    throw new Error(`[selvage] Duplicate source ids in ${path}`);
   }
   for (const [name, project] of Object.entries(parsed.projects)) {
     for (const sid of project.sources) {
       if (!ids.has(sid)) {
-        throw new Error(`[loom] Project "${name}" references unknown source "${sid}"`);
+        throw new Error(`[selvage] Project "${name}" references unknown source "${sid}"`);
       }
     }
   }

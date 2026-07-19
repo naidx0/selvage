@@ -39,7 +39,7 @@ export interface Connector<C = unknown> {
   /** 'full': every run yields every live record and core prunes the rest.
    *  'incremental': runs yield only new records; nothing is pruned. */
   syncMode: 'full' | 'incremental';
-  /** Parse + validate raw config from loom.config.json. Throw on anything invalid. */
+  /** Parse + validate raw config from selvage.config.json. Throw on anything invalid. */
   validateConfig(raw: unknown): C;
   /** Yield normalized records. Batching, embedding, and upserts are core's job. */
   sync(config: C, ctx: SyncContext): AsyncIterable<NormalizedRecord>;
@@ -81,7 +81,7 @@ export interface SearchOptions {
   /** Scope to explicit source ids. Combines with project as a union. */
   sources?: string[];
   limit?: number;
-  /** Cross-encoder rerank of the fused top-N. Default true (env LOOM_RERANK). */
+  /** Cross-encoder rerank of the fused top-N. Default true (env SELVAGE_RERANK). */
   rerank?: boolean;
   /** IDF-style rare-term list feeding the fusion. Default true. */
   rareTerms?: boolean;

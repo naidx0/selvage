@@ -13,7 +13,7 @@ import type { Connector, NormalizedRecord, SyncContext } from '../../core/types.
 const ConfigSchema = z
   .object({
     /** Env var holding the source database URL — credentials never live in config. */
-    connectionStringEnv: z.string().default('LOOM_PG_SOURCE_URL'),
+    connectionStringEnv: z.string().default('SELVAGE_PG_SOURCE_URL'),
     /** Either a table name... */
     table: z.string().optional(),
     /** ...or an arbitrary SQL query to index (must expose the mapped columns). */
@@ -81,13 +81,13 @@ const postgres: Connector<Config> = {
     const url = process.env[config.connectionStringEnv];
     if (!url) {
       throw new Error(
-        `[loom] Postgres source "${ctx.sourceId}": env var ${config.connectionStringEnv} is not set.`,
+        `[selvage] Postgres source "${ctx.sourceId}": env var ${config.connectionStringEnv} is not set.`,
       );
     }
     const pg = await import('pg');
     const pool = new pg.default.Pool({ connectionString: url, max: 2 });
     const idCol = quoteIdent(config.columns.id);
-    const relation = config.table ? quoteIdent(config.table) : `(${config.query}) AS loom_src`;
+    const relation = config.table ? quoteIdent(config.table) : `(${config.query}) AS selvage_src`;
     const label = config.table ?? 'row';
 
     try {
@@ -104,7 +104,7 @@ const postgres: Connector<Config> = {
         for (const row of res.rows) {
           lastId = row[config.columns.id];
           if (lastId === null || lastId === undefined) {
-            throw new Error(`[loom] Postgres source "${ctx.sourceId}": null id in column ${config.columns.id}`);
+            throw new Error(`[selvage] Postgres source "${ctx.sourceId}": null id in column ${config.columns.id}`);
           }
           yield* rowToRecords(row, config, label);
           total++;

@@ -2,7 +2,7 @@
 
 A connector is one folder with one default export. You never touch core:
 `connectors/<name>/index.ts` is loaded dynamically when a source in
-`loom.config.json` names it.
+`selvage.config.json` names it.
 
 ## The contract
 
@@ -41,7 +41,7 @@ free), pruning, and project scoping.
 - **`metadata.uri`** — the citation pointer. Everything downstream (MCP
   results, web UI links) uses it; a record without a uri can't be clicked.
 - **`authoredAt`** — feeds recency decay. Omit it and the record is treated
-  as old (decay floor). `metadata.author` feeds `loom_who_knows`.
+  as old (decay floor). `metadata.author` feeds `selvage_who_knows`.
 
 ### `syncMode`
 
@@ -103,7 +103,7 @@ const jsonl: Connector<Config> = {
     for (const [i, line] of lines.entries()) {
       const parsed = Line.safeParse(JSON.parse(line));
       if (!parsed.success) {
-        throw new Error(`[loom] ${path}:${i + 1} is not a valid record: ${parsed.error.message}`);
+        throw new Error(`[selvage] ${path}:${i + 1} is not a valid record: ${parsed.error.message}`);
       }
       const rec = parsed.data;
       const chunks = chunkText(rec.text);
@@ -123,7 +123,7 @@ const jsonl: Connector<Config> = {
 export default jsonl;
 ```
 
-Register it in `loom.config.json` and sync:
+Register it in `selvage.config.json` and sync:
 
 ```json
 { "id": "notes", "connector": "jsonl", "config": { "path": "./notes.jsonl" } }

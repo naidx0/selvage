@@ -7,7 +7,7 @@ import type { EmbeddingProvider } from './types.js';
 const here = dirname(fileURLToPath(import.meta.url));
 
 export const DATABASE_URL =
-  process.env.DATABASE_URL ?? 'postgres://loom:loom@localhost:5433/loom';
+  process.env.DATABASE_URL ?? 'postgres://selvage:selvage@localhost:5433/selvage';
 
 let pool: pg.Pool | null = null;
 
@@ -15,7 +15,7 @@ export function getPool(): pg.Pool {
   if (!pool) {
     pool = new pg.Pool({ connectionString: DATABASE_URL, max: 10 });
     pool.on('error', (err) => {
-      console.error(`[loom] postgres pool error: ${err.message}`);
+      console.error(`[selvage] postgres pool error: ${err.message}`);
     });
   }
   return pool;
@@ -29,7 +29,7 @@ export async function query<R extends pg.QueryResultRow = pg.QueryResultRow>(
     return await getPool().query<R>(text, params);
   } catch (err) {
     if (err instanceof Error && /ECONNREFUSED|does not exist/.test(err.message)) {
-      err.message += `\n[loom] Is the database up? Try: npm run setup  (DATABASE_URL=${DATABASE_URL})`;
+      err.message += `\n[selvage] Is the database up? Try: npm run setup  (DATABASE_URL=${DATABASE_URL})`;
     }
     throw err;
   }
@@ -70,7 +70,7 @@ export async function assertEmbeddingMeta(provider: EmbeddingProvider): Promise<
     `SELECT value FROM meta WHERE key = 'embedding'`,
   );
   if (res.rowCount === 0) {
-    throw new Error(`[loom] Database not migrated. Run: npm run setup`);
+    throw new Error(`[selvage] Database not migrated. Run: npm run setup`);
   }
   assertProviderMatches(res.rows[0].value, provider);
 }
@@ -81,10 +81,10 @@ function assertProviderMatches(
 ): void {
   if (stored.id !== provider.id || stored.dimension !== provider.dimension) {
     throw new Error(
-      `[loom] Embedding provider mismatch: index was built with "${stored.id}" ` +
+      `[selvage] Embedding provider mismatch: index was built with "${stored.id}" ` +
         `(dim ${stored.dimension}) but the current config is "${provider.id}" ` +
         `(dim ${provider.dimension}). Vectors from different models are not comparable. ` +
-        `Either restore the original LOOM_EMBEDDINGS/LOOM_EMBED_MODEL settings, or ` +
+        `Either restore the original SELVAGE_EMBEDDINGS/SELVAGE_EMBED_MODEL settings, or ` +
         `rebuild the index: docker compose down -v && npm run setup && npm run sync`,
     );
   }

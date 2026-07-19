@@ -6,7 +6,7 @@ import type { Connector, NormalizedRecord, SyncContext } from '../../core/types.
  * per-channel cursor via conversations.history, plus thread replies.
  *
  * Why polling and not Socket Mode: polling works from a cron job or a
- * one-shot `loom sync` with only a bot token, needs no long-lived process,
+ * one-shot `selvage sync` with only a bot token, needs no long-lived process,
  * and survives restarts via cursors in sync_state. Socket Mode is the
  * right upgrade when you want near-real-time indexing; the seam is
  * documented in docs/architecture.md.
@@ -83,7 +83,7 @@ const slack: Connector<Config> = {
     const token = process.env[config.tokenEnv];
     if (!token) {
       throw new Error(
-        `[loom] Slack source "${ctx.sourceId}": env var ${config.tokenEnv} is not set. ` +
+        `[selvage] Slack source "${ctx.sourceId}": env var ${config.tokenEnv} is not set. ` +
           `Create a Slack app with scopes channels:history, channels:read, users:read, ` +
           `team:read and export its bot token.`,
       );
@@ -95,7 +95,7 @@ const slack: Connector<Config> = {
     const teamDomain = team.team?.domain;
     if (!teamDomain) {
       throw new Error(
-        `[loom] Slack: team.info returned no domain — the token is likely missing the team:read scope.`,
+        `[selvage] Slack: team.info returned no domain — the token is likely missing the team:read scope.`,
       );
     }
 

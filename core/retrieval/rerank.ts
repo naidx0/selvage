@@ -12,17 +12,17 @@ let loaded: Promise<{
   model: (inputs: unknown) => Promise<{ logits: { tolist(): number[][] } }>;
 }> | null = null;
 
-const MODEL = process.env.LOOM_RERANK_MODEL ?? 'Xenova/ms-marco-MiniLM-L-6-v2';
+const MODEL = process.env.SELVAGE_RERANK_MODEL ?? 'Xenova/ms-marco-MiniLM-L-6-v2';
 
 function load() {
   if (!loaded) {
     loaded = import('@huggingface/transformers').then(async (t) => {
-      console.error(`[loom] loading reranker ${MODEL} (first run downloads it)`);
+      console.error(`[selvage] loading reranker ${MODEL} (first run downloads it)`);
       const tokenizer = await t.AutoTokenizer.from_pretrained(MODEL);
       const model = await t.AutoModelForSequenceClassification.from_pretrained(MODEL, {
         // q8: ~3-4x faster on CPU; rerank scores are pool-relative so the
         // small quantization shift is harmless.
-        dtype: (process.env.LOOM_RERANK_DTYPE ?? 'q8') as 'q8',
+        dtype: (process.env.SELVAGE_RERANK_DTYPE ?? 'q8') as 'q8',
       });
       return { tokenizer, model } as unknown as Awaited<NonNullable<typeof loaded>>;
     });

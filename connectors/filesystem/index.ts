@@ -89,7 +89,7 @@ const filesystem: Connector<Config> = {
     const root = resolve(config.path);
     const rootStat = await stat(root).catch(() => null);
     if (!rootStat?.isDirectory()) {
-      throw new Error(`[loom] filesystem source "${ctx.sourceId}": ${root} is not a directory`);
+      throw new Error(`[selvage] filesystem source "${ctx.sourceId}": ${root} is not a directory`);
     }
     const excluded = new Set(config.exclude);
     let files = 0;

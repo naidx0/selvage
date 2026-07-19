@@ -1,4 +1,4 @@
--- Loom unified store. {{EMBED_DIM}} is substituted by `loom migrate` from the
+-- Selvage unified store. {{EMBED_DIM}} is substituted by `selvage migrate` from the
 -- active embedding provider so the column always matches the model.
 CREATE EXTENSION IF NOT EXISTS vector;
 

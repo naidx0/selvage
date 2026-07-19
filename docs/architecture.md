@@ -1,6 +1,6 @@
 # Architecture
 
-Loom is three layers with hard boundaries:
+Selvage is three layers with hard boundaries:
 
 1. **Connectors** turn source-specific records into one shared shape.
 2. **The store + retrieval pipeline** knows nothing about sources beyond that
@@ -35,7 +35,7 @@ source-specific), and `authoredAt`. Core adds the embedding, a content hash
 (so re-syncs skip unchanged records), and `metadata.source`.
 
 `access_scope` is stored and surfaced on every result, but **not enforced and
-not exposed as a search filter** — Loom is a retrieval layer, not an
+not exposed as a search filter** — Selvage is a retrieval layer, not an
 authorization system. There is no `access_scope` filter parameter anywhere in
 the query path; callers that need enforcement read the label off each result
 and drop what the user may not see.
@@ -72,7 +72,7 @@ RRF needs only ranks — which is precisely why it's right here: `ts_rank_cd`
 and cosine similarity live on incomparable scales.
 
 **Recency decay.** Multiplicative factor in `[0.5, 1]`:
-`0.5 + 0.5 · 2^(−age/half-life)`, half-life 90 days (`LOOM_HALF_LIFE_DAYS`).
+`0.5 + 0.5 · 2^(−age/half-life)`, half-life 90 days (`SELVAGE_HALF_LIFE_DAYS`).
 The floor means old content is discounted, never erased — an exact-token hit
 on a two-year-old postmortem must still surface. Undated documents get the
 floor: "no timestamp" is treated as "old" so timestamp-less sources can't
@@ -96,7 +96,7 @@ small enough to download in seconds, strong retrieval quality. BGE-small beats
 all-MiniLM-L6-v2 noticeably on retrieval benchmarks (MTEB) at the same
 dimension and comparable speed; gte-small is a near-peer and would also be
 fine. Asymmetric usage (query instruction prefix, cls pooling) is handled in
-the provider. Swappable via `EmbeddingProvider` — `LOOM_EMBEDDINGS=openai`
+the provider. Swappable via `EmbeddingProvider` — `SELVAGE_EMBEDDINGS=openai`
 points at any OpenAI-compatible `/v1/embeddings` endpoint. The provider
 identity (model + dtype) is recorded in the `meta` table at migrate time and
 checked on every sync/search: vectors from different models are not
@@ -111,7 +111,7 @@ but not exactly equal), hence part of the mismatch check.
 **Reranker input cap: 256 tokens.** Cross-encoder attention is quadratic in
 sequence length. Chunks lead with their heading breadcrumb, so the topic
 signal survives truncation. On a modern laptop a full hybrid query is
-sub-second; on a 2-core fanless Intel it's ~3-4s — `LOOM_RERANK=false` drops
+sub-second; on a 2-core fanless Intel it's ~3-4s — `SELVAGE_RERANK=false` drops
 that to ~400ms when latency matters more than the last bit of precision.
 
 **Chunking: structure-aware heuristics, not fixed windows, not tree-sitter.**
@@ -124,7 +124,7 @@ precise but adds a native-dependency build matrix for marginal gain at this
 chunk size — the seam to swap it in is one function (`chunkCode`).
 
 **Slack: polling, not Socket Mode.** Polling works from a one-shot
-`loom sync` or a cron job with only a bot token, needs no long-lived process,
+`selvage sync` or a cron job with only a bot token, needs no long-lived process,
 and resumes from durable per-channel cursors. Socket Mode gives near-real-time
 indexing but requires an app-level token and a persistent daemon — the right
 upgrade for a team that outgrows cron cadence. Known polling limitation: edits

@@ -3,22 +3,22 @@
 services:
   db:
     image: pgvector/pgvector:pg17
-    container_name: loom-db
+    container_name: selvage-db
     environment:
-      POSTGRES_USER: loom
-      POSTGRES_PASSWORD: loom
-      POSTGRES_DB: loom
+      POSTGRES_USER: selvage
+      POSTGRES_PASSWORD: selvage
+      POSTGRES_DB: selvage
     ports:
       - "5433:5432"
     volumes:
-      - loom-pgdata:/var/lib/postgresql/data
+      - selvage-pgdata:/var/lib/postgresql/data
     healthcheck:
       # -h localhost forces TCP: rules out the false-positive window during
       # first-boot init when postgres only listens on its unix socket.
-      test: ["CMD-SHELL", "pg_isready -h localhost -U loom -d loom"]
+      test: ["CMD-SHELL", "pg_isready -h localhost -U selvage -d selvage"]
       interval: 2s
       timeout: 3s
       retries: 60
 
 volumes:
-  loom-pgdata:
+  selvage-pgdata:

@@ -11,7 +11,7 @@ import { hybridSearch } from '../core/retrieval/search.js';
 import { ask } from './agent.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const PORT = Number(process.env.LOOM_WEB_PORT ?? 3000);
+const PORT = Number(process.env.SELVAGE_WEB_PORT ?? 3000);
 
 async function readBody(req: import('node:http').IncomingMessage): Promise<Record<string, unknown>> {
   const chunks: Buffer[] = [];
@@ -74,5 +74,5 @@ const server = createServer(async (req, res) => {
 });
 
 server.listen(PORT, () => {
-  console.error(`[loom] web UI on http://localhost:${PORT} (ask mode: ${process.env.ANTHROPIC_API_KEY ? 'enabled' : 'disabled — set ANTHROPIC_API_KEY'})`);
+  console.error(`[selvage] web UI on http://localhost:${PORT} (ask mode: ${process.env.ANTHROPIC_API_KEY ? 'enabled' : 'disabled — set ANTHROPIC_API_KEY'})`);
 });

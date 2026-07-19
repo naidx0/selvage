@@ -19,14 +19,14 @@ export async function hybridSearch(
   queryText: string,
   opts: SearchOptions = {},
 ): Promise<SearchResult[]> {
-  if (!queryText.trim()) throw new Error('[loom] Empty query');
+  if (!queryText.trim()) throw new Error('[selvage] Empty query');
   const provider = getEmbeddings();
   await assertEmbeddingMeta(provider);
 
   const scope = await resolveScope(opts);
   const limit = opts.limit ?? 10;
-  const useRerank = opts.rerank ?? process.env.LOOM_RERANK !== 'false';
-  const halfLife = opts.halfLifeDays ?? Number(process.env.LOOM_HALF_LIFE_DAYS ?? 90);
+  const useRerank = opts.rerank ?? process.env.SELVAGE_RERANK !== 'false';
+  const halfLife = opts.halfLifeDays ?? Number(process.env.SELVAGE_HALF_LIFE_DAYS ?? 90);
 
   const [fts, vector, rare] = await Promise.all([
     ftsList(queryText, scope),
@@ -113,7 +113,7 @@ export async function resolveScope(opts: SearchOptions): Promise<string[] | null
     if (known.rowCount === 0) {
       const all = await query<{ name: string }>(`SELECT name FROM projects ORDER BY name`);
       throw new Error(
-        `[loom] Unknown project "${opts.project}". Known: ${all.rows.map((r) => r.name).join(', ') || '(none)'}`,
+        `[selvage] Unknown project "${opts.project}". Known: ${all.rows.map((r) => r.name).join(', ') || '(none)'}`,
       );
     }
     const res = await query<{ source_id: string }>(
